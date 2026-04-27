@@ -1,0 +1,258 @@
+[
+  {
+    "name": "btn_jump",
+    "path": "assets/ui/btn_jump.png",
+    "size": [
+      160,
+      160
+    ]
+  },
+  {
+    "name": "btn_left",
+    "path": "assets/ui/btn_left.png",
+    "size": [
+      160,
+      160
+    ]
+  },
+  {
+    "name": "btn_menu",
+    "path": "assets/ui/btn_menu.png",
+    "size": [
+      160,
+      160
+    ]
+  },
+  {
+    "name": "btn_pause",
+    "path": "assets/ui/btn_pause.png",
+    "size": [
+      160,
+      160
+    ]
+  },
+  {
+    "name": "btn_right",
+    "path": "assets/ui/btn_right.png",
+    "size": [
+      160,
+      160
+    ]
+  },
+  {
+    "name": "btn_sound",
+    "path": "assets/ui/btn_sound.png",
+    "size": [
+      160,
+      160
+    ]
+  },
+  {
+    "name": "fire_confused",
+    "path": "assets/characters/fire_confused.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "fire_cry",
+    "path": "assets/characters/fire_cry.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "fire_dizzy",
+    "path": "assets/characters/fire_dizzy.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "fire_doubt",
+    "path": "assets/characters/fire_doubt.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "fire_heart",
+    "path": "assets/characters/fire_heart.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "fire_hit",
+    "path": "assets/characters/fire_hit.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "fire_idle",
+    "path": "assets/characters/fire_idle.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "fire_jump",
+    "path": "assets/characters/fire_jump.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "fire_surprise",
+    "path": "assets/characters/fire_surprise.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "fire_think",
+    "path": "assets/characters/fire_think.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "fire_walk",
+    "path": "assets/characters/fire_walk.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "fire_walk_a",
+    "path": "assets/characters/fire_walk_a.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "fire_walk_b",
+    "path": "assets/characters/fire_walk_b.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "fire_wave",
+    "path": "assets/characters/fire_wave.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "fire_win",
+    "path": "assets/characters/fire_win.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "door_closed",
+    "path": "assets/scene/door_closed.png",
+    "size": [
+      256,
+      384
+    ]
+  },
+  {
+    "name": "door_hint_arrow",
+    "path": "assets/scene/door_hint_arrow.png",
+    "size": [
+      256,
+      160
+    ]
+  },
+  {
+    "name": "door_open",
+    "path": "assets/scene/door_open.png",
+    "size": [
+      256,
+      384
+    ]
+  },
+  {
+    "name": "key",
+    "path": "assets/scene/key.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "lock",
+    "path": "assets/scene/lock.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "obstacle_block",
+    "path": "assets/scene/obstacle_block.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "poster_text_hint",
+    "path": "assets/scene/poster_text_hint.png",
+    "size": [
+      768,
+      192
+    ]
+  },
+  {
+    "name": "poster_text_win",
+    "path": "assets/scene/poster_text_win.png",
+    "size": [
+      768,
+      256
+    ]
+  },
+  {
+    "name": "level_example_key",
+    "path": "assets/scene/backgrounds/level_example_key.png",
+    "size": [
+      768,
+      256
+    ]
+  },
+  {
+    "name": "level_example_obstacle",
+    "path": "assets/scene/backgrounds/level_example_obstacle.png",
+    "size": [
+      768,
+      256
+    ]
+  },
+  {
+    "name": "level_example_platform",
+    "path": "assets/scene/backgrounds/level_example_platform.png",
+    "size": [
+      768,
+      256
+    ]
+  }
+]

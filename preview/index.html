@@ -1,0 +1,1198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>火头仔离谱大冒险 - Preview</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: #10151c;
+            color: #111;
+            font-family: Arial, "Microsoft YaHei", sans-serif;
+            overflow: hidden;
+        }
+
+        .stage {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: #edf3f5;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        .title {
+            position: absolute;
+            right: 24px;
+            top: 22px;
+            margin: 0;
+            font-size: 20px;
+            line-height: 1.1;
+            letter-spacing: 0;
+            opacity: 0.7;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .level-strip {
+            position: absolute;
+            left: 50%;
+            top: 18px;
+            display: flex;
+            gap: 10px;
+            transform: translateX(-50%);
+        }
+
+        .level-pill {
+            min-width: 88px;
+            height: 42px;
+            display: grid;
+            place-items: center;
+            border: 3px solid #111;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.92);
+            color: #111;
+            font-size: 20px;
+            font-weight: 800;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .level-pill.is-next {
+            opacity: 0.42;
+        }
+
+        .result {
+            position: absolute;
+            left: 50%;
+            top: 17%;
+            min-width: 240px;
+            padding: 14px 22px;
+            border: 3px solid #111;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.94);
+            color: #e11b15;
+            font-size: 32px;
+            font-weight: 800;
+            text-align: center;
+            white-space: pre-line;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateX(-50%);
+            transition: opacity 160ms ease;
+        }
+
+        .result.show {
+            opacity: 1;
+        }
+
+        .top-controls {
+            position: absolute;
+            left: 22px;
+            top: 18px;
+            display: flex;
+            gap: 12px;
+            pointer-events: none;
+        }
+
+        .controls {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: max(18px, env(safe-area-inset-bottom));
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 34px;
+            pointer-events: none;
+        }
+
+        .cluster {
+            display: flex;
+            gap: 22px;
+        }
+
+        button {
+            border: 0;
+            border-radius: 8px;
+            background-color: transparent;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: contain;
+            cursor: pointer;
+            pointer-events: auto;
+            touch-action: none;
+            user-select: none;
+        }
+
+        .top-controls button {
+            width: 64px;
+            height: 64px;
+        }
+
+        .controls button {
+            width: 122px;
+            height: 122px;
+        }
+
+        .controls #jumpBtn {
+            width: 136px;
+            height: 136px;
+        }
+
+        #leftBtn { background-image: url("assets/ui/btn_left.png"); }
+        #rightBtn { background-image: url("assets/ui/btn_right.png"); }
+        #jumpBtn { background-image: url("assets/ui/btn_jump.png"); }
+        #menuBtn { background-image: url("assets/ui/btn_menu.png"); }
+        #soundBtn { background-image: url("assets/ui/btn_sound.png"); }
+        #pauseBtn { background-image: url("assets/ui/btn_pause.png"); }
+
+        button:active,
+        button.active {
+            transform: translateY(2px) scale(0.96);
+            filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.18));
+        }
+
+        @media (max-width: 640px) {
+            .title {
+                display: none;
+            }
+
+            .top-controls button {
+                width: 48px;
+                height: 48px;
+            }
+
+            .level-pill {
+                min-width: 72px;
+                height: 34px;
+                font-size: 16px;
+            }
+
+            .controls {
+                padding: 0 18px;
+            }
+
+            .controls button {
+                width: 76px;
+                height: 76px;
+            }
+
+            .controls #jumpBtn {
+                width: 86px;
+                height: 86px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="stage">
+        <canvas id="game"></canvas>
+        <h1 class="title">火头仔离谱大冒险</h1>
+        <div id="result" class="result">通关成功</div>
+        <div class="level-strip">
+            <div id="levelOne" class="level-pill">第1关</div>
+            <div id="levelTwo" class="level-pill is-next">第2关</div>
+            <div id="levelThree" class="level-pill is-next">第3关</div>
+            <div id="levelFour" class="level-pill is-next">第4关</div>
+        </div>
+        <div class="top-controls">
+            <button id="menuBtn" aria-label="菜单"></button>
+            <button id="soundBtn" aria-label="声音"></button>
+            <button id="pauseBtn" aria-label="暂停"></button>
+        </div>
+        <div class="controls">
+            <div class="cluster">
+                <button id="leftBtn" aria-label="左"></button>
+                <button id="rightBtn" aria-label="右"></button>
+            </div>
+            <button id="jumpBtn" aria-label="跳"></button>
+        </div>
+    </main>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        const result = document.getElementById('result');
+        const levelOne = document.getElementById('levelOne');
+        const levelTwo = document.getElementById('levelTwo');
+        const levelThree = document.getElementById('levelThree');
+        const levelFour = document.getElementById('levelFour');
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        const jumpBtn = document.getElementById('jumpBtn');
+
+        const assetPaths = {
+            playerIdle: 'assets/characters/fire_idle.png',
+            playerWalkA: 'assets/characters/fire_walk_a.png',
+            playerWalkB: 'assets/characters/fire_walk_b.png',
+            playerJump: 'assets/characters/fire_jump.png',
+            playerWin: 'assets/characters/fire_win.png',
+            obstacle: 'assets/scene/obstacle_block.png',
+            doorClosed: 'assets/scene/door_closed.png',
+            doorOpen: 'assets/scene/door_open.png'
+        };
+
+        const images = {};
+        for (const [key, path] of Object.entries(assetPaths)) {
+            const img = new Image();
+            img.src = path;
+            images[key] = img;
+        }
+
+        const world = {
+            width: 800,
+            height: 480,
+            gravity: 1900,
+            floatGravity: 260,
+            groundY: 360
+        };
+
+        const levels = {
+            1: {
+                name: '第1关',
+                clearText: '第1关通关成功',
+                hint: '跳过方块，进门。',
+                playerStart: { x: 70, y: 252 },
+                ground: [{ x: 0, w: 800 }],
+                obstacle: { x: 360, y: world.groundY - 92, w: 92, h: 92 },
+                door: { x: 650, y: world.groundY - 196, w: 126, h: 196 },
+                balloon: null
+            },
+            2: {
+                name: '第2关：飞一下试试',
+                clearText: '第2关通关成功',
+                hint: '有些东西，看起来轻，真的能飞。',
+                playerStart: { x: 58, y: 252 },
+                ground: [{ x: 0, w: 320 }, { x: 565, w: 235 }],
+                obstacle: null,
+                door: { x: 650, y: world.groundY - 196, w: 126, h: 196 },
+                balloon: { x: 230, y: world.groundY - 170, w: 56, h: 76, taken: false },
+                fireSeed: null,
+                burnBox: null
+            },
+            3: {
+                name: '第3关：火头仔的火，也能用',
+                clearText: '第3关通关成功',
+                hint: '别怕火，火头仔就该会用火。',
+                playerStart: { x: 58, y: 252 },
+                ground: [{ x: 0, w: 800 }],
+                obstacle: null,
+                door: { x: 650, y: world.groundY - 196, w: 126, h: 196 },
+                balloon: null,
+                fireSeed: { x: 245, y: world.groundY - 92, w: 62, h: 78, taken: false },
+                burnBox: { x: 530, y: world.groundY - 108, w: 96, h: 108, burned: false, burnTime: 0 }
+            },
+            4: {
+                name: '第4关：门在哪？',
+                clearText: '原来字面意思是真的。',
+                hint: '门：别看我，我是假的。',
+                playerStart: { x: 58, y: 252 },
+                ground: [{ x: 0, w: 800 }],
+                obstacle: null,
+                door: { x: 650, y: world.groundY - 196, w: 126, h: 196 },
+                balloon: null,
+                fireSeed: null,
+                burnBox: null,
+                fakeDoor: { x: 650, y: world.groundY - 196, w: 126, h: 196 },
+                pushBox: { x: 275, y: world.groundY - 86, w: 86, h: 86, startX: 275 },
+                wordDoor: { x: 430, y: 72, w: 58, h: 64, open: false, shakeTime: 0, enterTime: 0 }
+            }
+        };
+
+        const player = {
+            x: 70,
+            y: 252,
+            w: 72,
+            h: 108,
+            drawW: 132,
+            drawH: 132,
+            vx: 0,
+            vy: 0,
+            speed: 250,
+            jump: 710,
+            onGround: true,
+            enterTime: 0,
+            enterDuration: 0.55,
+            enterStartX: 0,
+            enterStartY: 0,
+            enterScale: 1,
+            walkTime: 0,
+            hidden: false,
+            floatTime: 0,
+            hasBalloon: false,
+            hasFire: false,
+            wordEnterStartX: 0,
+            wordEnterStartY: 0
+        };
+
+        const door = {
+            x: 650,
+            y: world.groundY - 196,
+            w: 126,
+            h: 196,
+            openProgress: 0,
+            openTime: 0,
+            openDuration: 0.45,
+            closeTime: 0,
+            closeDuration: 0.36
+        };
+
+        const keys = { left: false, right: false, jump: false };
+        let currentLevel = 1;
+        let won = false;
+        let openingDoor = false;
+        let enteringDoor = false;
+        let closingDoor = false;
+        let autoNextTimer = 0;
+        let lastTime = performance.now();
+
+        function resetLevel(id) {
+            currentLevel = id;
+            location.hash = id === 4 ? 'level4' : id === 3 ? 'level3' : id === 2 ? 'level2' : 'level1';
+            const level = levels[id];
+            player.x = level.playerStart.x;
+            player.y = level.playerStart.y;
+            player.vx = 0;
+            player.vy = 0;
+            player.onGround = true;
+            player.enterTime = 0;
+            player.enterScale = 1;
+            player.walkTime = 0;
+            player.hidden = false;
+            player.floatTime = 0;
+            player.hasBalloon = false;
+            player.hasFire = false;
+
+            if (level.balloon) {
+                level.balloon.taken = false;
+            }
+            if (level.fireSeed) {
+                level.fireSeed.taken = false;
+            }
+            if (level.burnBox) {
+                level.burnBox.burned = false;
+                level.burnBox.burnTime = 0;
+            }
+            if (level.pushBox) {
+                level.pushBox.x = level.pushBox.startX;
+                level.pushBox.y = world.groundY - level.pushBox.h;
+            }
+            if (level.wordDoor) {
+                level.wordDoor.open = false;
+                level.wordDoor.shakeTime = 0;
+                level.wordDoor.enterTime = 0;
+            }
+
+            door.x = level.door.x;
+            door.y = level.door.y;
+            door.w = level.door.w;
+            door.h = level.door.h;
+            door.openProgress = 0;
+            door.openTime = 0;
+            door.closeTime = 0;
+
+            won = false;
+            openingDoor = false;
+            enteringDoor = false;
+            closingDoor = false;
+            autoNextTimer = 0;
+            result.classList.remove('show');
+            result.textContent = level.hint;
+            levelOne.classList.toggle('is-next', id !== 1);
+            levelTwo.classList.toggle('is-next', id !== 2);
+            levelThree.classList.toggle('is-next', id !== 3);
+            levelFour.classList.toggle('is-next', id !== 4);
+        }
+
+        function resize() {
+            const dpr = Math.max(1, window.devicePixelRatio || 1);
+            canvas.width = Math.floor(window.innerWidth * dpr);
+            canvas.height = Math.floor(window.innerHeight * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function scale() {
+            return Math.min(window.innerWidth / world.width, window.innerHeight / world.height);
+        }
+
+        function offsetX() {
+            return (window.innerWidth - world.width * scale()) / 2;
+        }
+
+        function offsetY() {
+            return (window.innerHeight - world.height * scale()) / 2;
+        }
+
+        function rectsOverlap(a, b) {
+            return a.x < b.x + b.w &&
+                a.x + a.w > b.x &&
+                a.y < b.y + b.h &&
+                a.y + a.h > b.y;
+        }
+
+        function playerOverGroundSegment() {
+            const center = player.x + player.w / 2;
+            return levels[currentLevel].ground.some((segment) => center >= segment.x && center <= segment.x + segment.w);
+        }
+
+        function resolveSolidCollision(body, solid) {
+            if (!solid || !rectsOverlap(body, solid)) {
+                return;
+            }
+
+            const prevBottom = body.prevY + body.h;
+            const prevTop = body.prevY;
+            const prevRight = body.prevX + body.w;
+            const prevLeft = body.prevX;
+
+            if (prevBottom <= solid.y && body.vy >= 0) {
+                body.y = solid.y - body.h;
+                body.vy = 0;
+                body.onGround = true;
+            } else if (prevTop >= solid.y + solid.h && body.vy < 0) {
+                body.y = solid.y + solid.h;
+                body.vy = 0;
+            } else if (prevRight <= solid.x && body.vx > 0) {
+                body.x = solid.x - body.w;
+                body.vx = 0;
+            } else if (prevLeft >= solid.x + solid.w && body.vx < 0) {
+                body.x = solid.x + solid.w;
+                body.vx = 0;
+            }
+        }
+
+        function update(dt) {
+            const level = levels[currentLevel];
+
+            if (won) {
+                player.vx = 0;
+                player.vy = 0;
+                autoNextTimer -= dt;
+                if (currentLevel < 4 && autoNextTimer <= 0) {
+                    resetLevel(currentLevel + 1);
+                }
+                return;
+            }
+
+            if (closingDoor) {
+                door.closeTime += dt;
+                const progress = Math.min(1, door.closeTime / door.closeDuration);
+                door.openProgress = 1 - progress;
+
+                if (progress >= 1) {
+                    closingDoor = false;
+                    won = true;
+                    autoNextTimer = 1.15;
+                    result.textContent = level.clearText;
+                    result.classList.add('show');
+                }
+
+                return;
+            }
+
+            if (level.wordDoor && level.wordDoor.open) {
+                level.wordDoor.enterTime += dt;
+                const progress = Math.min(1, level.wordDoor.enterTime / 0.72);
+                const ease = progress < 0.5
+                    ? 2 * progress * progress
+                    : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+                const targetX = level.wordDoor.x + level.wordDoor.w / 2 - player.w / 2;
+                const targetY = level.wordDoor.y + level.wordDoor.h / 2 - player.h / 2;
+
+                player.x = player.wordEnterStartX + (targetX - player.wordEnterStartX) * ease;
+                player.y = player.wordEnterStartY + (targetY - player.wordEnterStartY) * ease;
+                player.enterScale = 1 - ease * 0.82;
+
+                if (progress >= 1) {
+                    player.hidden = true;
+                    won = true;
+                    result.textContent = level.clearText;
+                    result.classList.add('show');
+                }
+                return;
+            }
+
+            if (enteringDoor) {
+                player.enterTime += dt;
+                const progress = Math.min(1, player.enterTime / player.enterDuration);
+                const ease = progress < 0.5
+                    ? 2 * progress * progress
+                    : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+                const targetX = door.x + door.w * 0.5 - player.w * 0.5;
+                const targetY = door.y + door.h - player.h * 0.72;
+
+                player.x = player.enterStartX + (targetX - player.enterStartX) * ease;
+                player.y = player.enterStartY + (targetY - player.enterStartY) * ease;
+                player.enterScale = 1 - ease * 0.72;
+
+                if (progress >= 1) {
+                    enteringDoor = false;
+                    closingDoor = true;
+                    player.hidden = true;
+                    door.closeTime = 0;
+                }
+
+                return;
+            }
+
+            if (openingDoor) {
+                keys.left = false;
+                keys.right = false;
+                player.vx = 0;
+                player.vy = 0;
+                door.openTime += dt;
+                door.openProgress = Math.min(1, door.openTime / door.openDuration);
+
+                if (door.openProgress >= 1) {
+                    openingDoor = false;
+                    enteringDoor = true;
+                    player.enterTime = 0;
+                    player.enterStartX = player.x;
+                    player.enterStartY = player.y;
+                }
+
+                return;
+            }
+
+            player.prevX = player.x;
+            player.prevY = player.y;
+            player.vx = (keys.right ? player.speed : 0) - (keys.left ? player.speed : 0);
+
+            if (player.floatTime > 0) {
+                player.floatTime -= dt;
+                player.vy += world.floatGravity * dt;
+                if (keys.jump) {
+                    player.vy -= 360 * dt;
+                }
+                if (player.y < 170 && player.vy < 0) {
+                    player.vy += 520 * dt;
+                }
+                if (player.vy < -115) {
+                    player.vy = -115;
+                }
+                if (player.vy > 85) {
+                    player.vy = 85;
+                }
+            } else {
+                player.vy += world.gravity * dt;
+            }
+
+            player.x += player.vx * dt;
+            player.y += player.vy * dt;
+            player.onGround = false;
+
+            if (level.wordDoor && level.wordDoor.shakeTime > 0) {
+                level.wordDoor.shakeTime -= dt;
+            }
+
+            for (const segment of level.ground) {
+                resolveSolidCollision(player, { x: segment.x, y: world.groundY, w: segment.w, h: 80 });
+            }
+            resolveSolidCollision(player, level.obstacle);
+
+            if (level.pushBox) {
+                resolvePushBox(level.pushBox);
+            }
+
+            const touchingBurnBox = level.burnBox && !level.burnBox.burned && rectsOverlap(player, level.burnBox);
+            if (touchingBurnBox && player.hasFire) {
+                level.burnBox.burned = true;
+                level.burnBox.burnTime = 1.1;
+                player.hasFire = false;
+                player.vx = 0;
+                result.textContent = '木箱烧起来了！';
+                result.classList.add('show');
+                setTimeout(() => result.classList.remove('show'), 950);
+            } else if (level.burnBox && !level.burnBox.burned) {
+                resolveSolidCollision(player, level.burnBox);
+            }
+
+            if (player.y + player.h >= world.groundY && playerOverGroundSegment()) {
+                player.y = world.groundY - player.h;
+                player.vy = 0;
+                player.onGround = true;
+            }
+
+            if (Math.abs(player.vx) > 5 && player.onGround) {
+                player.walkTime += dt * 9;
+            }
+
+            if (level.balloon && !level.balloon.taken && rectsOverlap(player, level.balloon)) {
+                level.balloon.taken = true;
+                player.hasBalloon = true;
+                player.floatTime = 4.2;
+                player.vy = -70;
+                result.textContent = level.hint;
+                result.classList.add('show');
+                setTimeout(() => result.classList.remove('show'), 1700);
+            }
+
+            if (level.fireSeed && !level.fireSeed.taken && rectsOverlap(player, level.fireSeed)) {
+                level.fireSeed.taken = true;
+                player.hasFire = true;
+                result.textContent = level.hint;
+                result.classList.add('show');
+                setTimeout(() => result.classList.remove('show'), 1700);
+            }
+
+            if (level.burnBox && level.burnBox.burnTime > 0) {
+                level.burnBox.burnTime -= dt;
+            }
+
+            if (player.y > world.height + 80) {
+                resetLevel(currentLevel);
+                return;
+            }
+
+            player.x = Math.max(20, Math.min(player.x, world.width - player.w - 20));
+
+            const doorBlocked = level.burnBox && !level.burnBox.burned;
+            if (!doorBlocked && rectsOverlap(player, door)) {
+                if (level.fakeDoor) {
+                    result.textContent = Math.random() > 0.5
+                        ? '这门看起来很像门。\n但也只是看起来。'
+                        : '门：别看我，我是假的。';
+                    result.classList.add('show');
+                    player.x = Math.min(player.x, door.x - player.w - 4);
+                    player.vx = 0;
+                    setTimeout(() => result.classList.remove('show'), 1600);
+                } else {
+                    openingDoor = true;
+                    result.classList.remove('show');
+                }
+            }
+
+            if (level.wordDoor && rectsOverlap(player, level.wordDoor)) {
+                level.wordDoor.open = true;
+                level.wordDoor.shakeTime = 0.4;
+                player.wordEnterStartX = player.x;
+                player.wordEnterStartY = player.y;
+                player.vx = 0;
+                player.vy = 0;
+                result.classList.remove('show');
+            }
+        }
+
+        function resolvePushBox(box) {
+            if (!rectsOverlap(player, box)) {
+                return;
+            }
+
+            const prevBottom = player.prevY + player.h;
+            const prevRight = player.prevX + player.w;
+            const prevLeft = player.prevX;
+
+            if (prevBottom <= box.y && player.vy >= 0) {
+                player.y = box.y - player.h;
+                player.vy = 0;
+                player.onGround = true;
+                return;
+            }
+
+            if (prevRight <= box.x && player.vx > 0) {
+                const move = Math.min(player.vx / 60, 4);
+                box.x = Math.min(510, box.x + move);
+                player.x = box.x - player.w;
+                player.vx = 0;
+                return;
+            }
+
+            if (prevLeft >= box.x + box.w && player.vx < 0) {
+                const move = Math.max(player.vx / 60, -4);
+                box.x = Math.max(120, box.x + move);
+                player.x = box.x + box.w;
+                player.vx = 0;
+            }
+        }
+
+        function drawImageCover(img, x, y, w, h) {
+            if (!img.complete || img.naturalWidth === 0) {
+                return false;
+            }
+
+            ctx.drawImage(img, x, y, w, h);
+            return true;
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+            const s = scale();
+            const ox = offsetX();
+            const oy = offsetY();
+
+            ctx.save();
+            ctx.translate(ox, oy);
+            ctx.scale(s, s);
+
+            ctx.fillStyle = '#f7f3eb';
+            ctx.fillRect(0, 0, world.width, world.height);
+
+            drawLevel();
+            drawDoorBack();
+            drawPlayer();
+            drawDoorFront();
+
+            ctx.restore();
+        }
+
+        function drawLevel() {
+            const level = levels[currentLevel];
+
+            for (const segment of level.ground) {
+                ctx.strokeStyle = '#111';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(segment.x, world.groundY + 2);
+                ctx.lineTo(segment.x + segment.w, world.groundY + 2);
+                ctx.stroke();
+            }
+
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+            ctx.lineWidth = 2;
+            for (const segment of level.ground) {
+                for (let x = segment.x + 40; x < segment.x + segment.w - 30; x += 95) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, world.groundY + 30);
+                    ctx.lineTo(x + 42, world.groundY + 24);
+                    ctx.stroke();
+                }
+            }
+
+            if (currentLevel === 2) {
+                drawPit(320, 565);
+            }
+
+            if (level.obstacle) {
+                drawImageCover(images.obstacle, level.obstacle.x - 8, level.obstacle.y - 8, level.obstacle.w + 16, level.obstacle.h + 16);
+            }
+
+            if (level.pushBox) {
+                drawPushBox(level.pushBox);
+            }
+
+            if (level.balloon && !level.balloon.taken) {
+                drawBalloon(level.balloon);
+            }
+
+            if (level.fireSeed && !level.fireSeed.taken) {
+                drawFireSeed(level.fireSeed);
+            }
+
+            if (level.burnBox && !level.burnBox.burned) {
+                drawBurnBox(level.burnBox, 1);
+            } else if (level.burnBox && level.burnBox.burnTime > 0) {
+                drawBurnBox(level.burnBox, Math.max(0, Math.min(1, level.burnBox.burnTime / 1.1)));
+            }
+
+            if (currentLevel === 2 && player.floatTime > 0) {
+                ctx.fillStyle = '#111';
+                ctx.font = '700 18px Arial, Microsoft YaHei, sans-serif';
+                ctx.fillText(`漂浮 ${Math.ceil(player.floatTime)}s`, 330, 96);
+            }
+
+            if (currentLevel === 4) {
+                drawWordDoorTitle(level);
+            } else {
+                ctx.fillStyle = 'rgba(17, 17, 17, 0.72)';
+                ctx.font = '700 20px Arial, Microsoft YaHei, sans-serif';
+                ctx.fillText(level.name, 24, 104);
+                ctx.font = '600 18px Arial, Microsoft YaHei, sans-serif';
+                ctx.fillText(level.hint, 24, 132);
+            }
+        }
+
+        function drawWordDoorTitle(level) {
+            const word = level.wordDoor;
+            const shake = word.shakeTime > 0 ? Math.sin(performance.now() / 38) * 4 : 0;
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(17, 17, 17, 0.78)';
+            ctx.font = '800 28px Arial, Microsoft YaHei, sans-serif';
+            ctx.fillText('第4关：', 275, 118);
+            ctx.fillText('在哪？', word.x + 70, 118);
+
+            ctx.translate(word.x + shake, word.y);
+            if (word.open) {
+                ctx.fillStyle = '#ffe36e';
+                ctx.fillRect(0, 2, word.w, word.h);
+                ctx.strokeStyle = '#111';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(0, 2, word.w, word.h);
+                ctx.fillStyle = '#111';
+                ctx.fillRect(12, 16, word.w - 24, word.h - 14);
+            } else {
+                ctx.fillStyle = '#111';
+                ctx.font = '900 56px Arial, Microsoft YaHei, sans-serif';
+                ctx.fillText('门', 0, 54);
+            }
+            ctx.restore();
+
+            ctx.fillStyle = 'rgba(17, 17, 17, 0.62)';
+            ctx.font = '600 18px Arial, Microsoft YaHei, sans-serif';
+            ctx.fillText('这门看起来很像门。也只是看起来。', 24, 132);
+        }
+
+        function drawPushBox(box) {
+            ctx.save();
+            ctx.fillStyle = '#f9f6ef';
+            ctx.strokeStyle = '#111';
+            ctx.lineWidth = 5;
+            ctx.fillRect(box.x, box.y, box.w, box.h);
+            ctx.strokeRect(box.x, box.y, box.w, box.h);
+            ctx.strokeStyle = 'rgba(17, 17, 17, 0.55)';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(box.x + 12, box.y + 16);
+            ctx.lineTo(box.x + box.w - 12, box.y + box.h - 16);
+            ctx.moveTo(box.x + box.w - 12, box.y + 16);
+            ctx.lineTo(box.x + 12, box.y + box.h - 16);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawPit(left, right) {
+            const top = world.groundY + 4;
+            const bottom = world.height;
+
+            ctx.save();
+            ctx.fillStyle = '#efe6d8';
+            ctx.beginPath();
+            ctx.moveTo(left, top);
+            ctx.lineTo(left + 28, bottom);
+            ctx.lineTo(right - 28, bottom);
+            ctx.lineTo(right, top);
+            ctx.closePath();
+            ctx.fill();
+
+            const gradient = ctx.createLinearGradient(0, top, 0, bottom);
+            gradient.addColorStop(0, 'rgba(40, 32, 28, 0.18)');
+            gradient.addColorStop(0.55, 'rgba(40, 32, 28, 0.42)');
+            gradient.addColorStop(1, 'rgba(16, 21, 28, 0.86)');
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.moveTo(left + 18, top + 10);
+            ctx.lineTo(left + 42, bottom);
+            ctx.lineTo(right - 42, bottom);
+            ctx.lineTo(right - 18, top + 10);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#111';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(left - 2, top - 2);
+            ctx.lineTo(left + 18, top + 14);
+            ctx.moveTo(right + 2, top - 2);
+            ctx.lineTo(right - 18, top + 14);
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(17, 17, 17, 0.28)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 4; i++) {
+                const y = top + 28 + i * 26;
+                ctx.beginPath();
+                ctx.moveTo(left + 44 + i * 8, y);
+                ctx.lineTo(left + 84 + i * 12, y - 6);
+                ctx.moveTo(right - 44 - i * 8, y + 4);
+                ctx.lineTo(right - 86 - i * 10, y - 2);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawBalloon(b) {
+            const cx = b.x + b.w / 2;
+            const cy = b.y + 24;
+            ctx.save();
+            ctx.strokeStyle = '#111';
+            ctx.lineWidth = 4;
+            ctx.fillStyle = '#ff5f7e';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 24, 30, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fff4a6';
+            ctx.beginPath();
+            ctx.ellipse(cx - 8, cy - 9, 6, 9, -0.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#111';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy + 30);
+            ctx.quadraticCurveTo(cx - 10, cy + 48, cx + 2, cy + 72);
+            ctx.stroke();
+            ctx.fillStyle = '#111';
+            ctx.beginPath();
+            ctx.moveTo(cx - 6, cy + 29);
+            ctx.lineTo(cx + 6, cy + 29);
+            ctx.lineTo(cx, cy + 39);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawFireSeed(seed) {
+            const cx = seed.x + seed.w / 2;
+            const baseY = seed.y + seed.h - 10;
+            ctx.save();
+            ctx.strokeStyle = '#111';
+            ctx.lineWidth = 4;
+            ctx.fillStyle = '#ff2d1d';
+            ctx.beginPath();
+            ctx.moveTo(cx, baseY - 64);
+            ctx.bezierCurveTo(cx - 35, baseY - 32, cx - 20, baseY - 6, cx, baseY);
+            ctx.bezierCurveTo(cx + 26, baseY - 8, cx + 34, baseY - 38, cx, baseY - 64);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ffe23d';
+            ctx.beginPath();
+            ctx.moveTo(cx, baseY - 42);
+            ctx.bezierCurveTo(cx - 17, baseY - 22, cx - 10, baseY - 5, cx, baseY - 2);
+            ctx.bezierCurveTo(cx + 16, baseY - 10, cx + 14, baseY - 28, cx, baseY - 42);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawBurnBox(box, alpha) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = alpha < 1 ? '#4b3322' : '#8a5a2b';
+            ctx.strokeStyle = '#111';
+            ctx.lineWidth = 5;
+            ctx.fillRect(box.x, box.y, box.w, box.h);
+            ctx.strokeRect(box.x, box.y, box.w, box.h);
+            ctx.strokeStyle = 'rgba(20, 12, 4, 0.55)';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(box.x + 12, box.y + 14);
+            ctx.lineTo(box.x + box.w - 12, box.y + box.h - 14);
+            ctx.moveTo(box.x + box.w - 12, box.y + 14);
+            ctx.lineTo(box.x + 12, box.y + box.h - 14);
+            ctx.stroke();
+
+            if (alpha < 1) {
+                const burn = 1 - alpha;
+                for (let i = 0; i < 5; i++) {
+                    const x = box.x + 14 + i * 19;
+                    const y = box.y + box.h - 8 - Math.sin((burn + i) * 4) * 10;
+                    drawSmallFlame(x, y, 20 + burn * 18);
+                }
+                ctx.globalAlpha = Math.min(0.9, burn + 0.25);
+                ctx.fillStyle = '#2d2a27';
+                for (let i = 0; i < 4; i++) {
+                    ctx.beginPath();
+                    ctx.arc(box.x + 18 + i * 22, box.y - 16 - burn * 38 - i * 4, 7 + i, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (player.hasFire) {
+                drawSmallFlame(box.x + box.w / 2, box.y - 4, 18);
+            }
+            ctx.restore();
+        }
+
+        function drawSmallFlame(x, y, size) {
+            ctx.save();
+            ctx.strokeStyle = '#111';
+            ctx.lineWidth = 2;
+            ctx.fillStyle = '#ff2d1d';
+            ctx.beginPath();
+            ctx.moveTo(x, y - size);
+            ctx.quadraticCurveTo(x - size, y, x, y + size * 0.25);
+            ctx.quadraticCurveTo(x + size, y, x, y - size);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ffe23d';
+            ctx.beginPath();
+            ctx.moveTo(x, y - size * 0.55);
+            ctx.quadraticCurveTo(x - size * 0.42, y, x, y + size * 0.08);
+            ctx.quadraticCurveTo(x + size * 0.45, y, x, y - size * 0.55);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawDoorBack() {
+            if (door.openProgress > 0.05) {
+                const alpha = Math.min(0.72, 0.2 + door.openProgress * 0.52);
+                ctx.fillStyle = `rgba(255, 227, 110, ${alpha})`;
+                ctx.fillRect(door.x + 14, door.y + 10, door.w - 18, door.h - 18);
+                drawImageCover(images.doorOpen, door.x, door.y, door.w, door.h);
+            }
+        }
+
+        function drawDoorFront() {
+            if (door.openProgress < 1) {
+                ctx.save();
+                const centerX = door.x + door.w / 2;
+                ctx.translate(centerX, door.y + door.h / 2);
+                ctx.translate(-door.openProgress * door.w * 0.26, 0);
+                ctx.scale(1 - door.openProgress * 0.62, 1);
+                drawImageCover(images.doorClosed, -door.w / 2, -door.h / 2, door.w, door.h);
+                ctx.restore();
+            }
+        }
+
+        function drawPlayer() {
+            if (player.hidden) {
+                return;
+            }
+
+            const walkFrame = Math.sin(player.walkTime) > 0 ? images.playerWalkA : images.playerWalkB;
+            const img = enteringDoor || closingDoor
+                ? images.playerWin
+                : !player.onGround
+                ? images.playerJump
+                : Math.abs(player.vx) > 5
+                    ? walkFrame
+                    : images.playerIdle;
+
+            ctx.save();
+            const floating = player.floatTime > 0;
+            const drawW = enteringDoor ? player.drawW * 0.82 : player.drawW;
+            const drawH = enteringDoor ? player.drawH * 0.82 : player.drawH;
+            const walking = Math.abs(player.vx) > 5 && player.onGround && !enteringDoor;
+            const step = Math.sin(player.walkTime);
+            const bob = walking ? Math.abs(step) * -8 : floating ? Math.sin(performance.now() / 180) * 5 : 0;
+            const lean = walking ? step * 0.08 : 0;
+            const stretchX = walking ? 1 + Math.abs(step) * 0.035 : 1;
+            const stretchY = walking ? 1 - Math.abs(step) * 0.025 : 1;
+            const centerX = player.x + player.w / 2;
+            const centerY = player.y + player.h - drawH / 2 + 10 + bob;
+
+            ctx.translate(centerX, centerY);
+            ctx.rotate(lean);
+            if (player.vx < -5) {
+                ctx.scale(-player.enterScale * stretchX, player.enterScale * stretchY);
+            } else {
+                ctx.scale(player.enterScale * stretchX, player.enterScale * stretchY);
+            }
+            drawImageCover(img, -drawW / 2, -drawH / 2, drawW, drawH);
+            ctx.restore();
+
+            if (floating) {
+                drawTetheredBalloon(centerX, centerY - 80);
+            }
+            if (player.hasFire) {
+                drawSmallFlame(centerX + 42, centerY - 48, 18);
+            }
+        }
+
+        function drawTetheredBalloon(x, y) {
+            ctx.save();
+            ctx.strokeStyle = '#111';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x, y + 30);
+            ctx.lineTo(x, y + 76);
+            ctx.stroke();
+            ctx.fillStyle = '#ff5f7e';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.ellipse(x, y, 20, 26, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function loop(time) {
+            const dt = Math.min(0.033, (time - lastTime) / 1000);
+            lastTime = time;
+            update(dt);
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        function setButton(button, active) {
+            button.classList.toggle('active', active);
+        }
+
+        function bindHold(button, onDown, onUp) {
+            button.addEventListener('pointerdown', (event) => {
+                event.preventDefault();
+                button.setPointerCapture(event.pointerId);
+                setButton(button, true);
+                onDown();
+            });
+
+            button.addEventListener('pointerup', () => {
+                setButton(button, false);
+                onUp();
+            });
+
+            button.addEventListener('pointercancel', () => {
+                setButton(button, false);
+                onUp();
+            });
+        }
+
+        bindHold(leftBtn, () => keys.left = true, () => keys.left = false);
+        bindHold(rightBtn, () => keys.right = true, () => keys.right = false);
+
+        jumpBtn.addEventListener('pointerdown', (event) => {
+            event.preventDefault();
+            setButton(jumpBtn, true);
+            keys.jump = true;
+
+            if (!won && !openingDoor && !enteringDoor && !closingDoor) {
+                if (player.onGround) {
+                    player.vy = -player.jump;
+                    player.onGround = false;
+                } else if (player.floatTime > 0) {
+                    player.vy = -165;
+                }
+            }
+        });
+
+        jumpBtn.addEventListener('pointerup', () => {
+            setButton(jumpBtn, false);
+            keys.jump = false;
+        });
+        jumpBtn.addEventListener('pointercancel', () => {
+            setButton(jumpBtn, false);
+            keys.jump = false;
+        });
+
+        window.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a') keys.left = true;
+            if (event.key === 'ArrowRight' || event.key.toLowerCase() === 'd') keys.right = true;
+            if (event.key === ' ' || event.key === 'ArrowUp' || event.key.toLowerCase() === 'w') {
+                keys.jump = true;
+                if (player.onGround) {
+                    player.vy = -player.jump;
+                    player.onGround = false;
+                } else if (player.floatTime > 0) {
+                    player.vy = -165;
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (event) => {
+            if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a') keys.left = false;
+            if (event.key === 'ArrowRight' || event.key.toLowerCase() === 'd') keys.right = false;
+            if (event.key === ' ' || event.key === 'ArrowUp' || event.key.toLowerCase() === 'w') keys.jump = false;
+        });
+
+        levelOne.addEventListener('click', () => resetLevel(1));
+        levelTwo.addEventListener('click', () => resetLevel(2));
+        levelThree.addEventListener('click', () => resetLevel(3));
+        levelFour.addEventListener('click', () => resetLevel(4));
+        window.addEventListener('resize', resize);
+        resize();
+        resetLevel(location.hash === '#level4' ? 4 : location.hash === '#level3' ? 3 : location.hash === '#level2' ? 2 : 1);
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>
